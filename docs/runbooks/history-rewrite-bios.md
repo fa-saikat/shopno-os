@@ -6,6 +6,8 @@
 
 **Point of no return:** step 6 (the force-push). Everything before it is local and can be thrown away.
 
+**Rehearsed:** steps 4 and 5 were run in full on a local copy on 2026-12-14, with `dev` at `c4863ec1`. The expected values below come from that run.
+
 ---
 
 ## Table of Contents
@@ -46,9 +48,9 @@ No ROMs were ever committed. A scan of every path in history for ROM, disc-image
 
 ## 2. What changes for everyone
 
-- **Every commit that has `6d705955` in its history gets a new hash.** That is 322 of the commits on `dev`. Older commits keep their hashes.
+- **Almost every commit gets a new hash.** Commits that contain the files change because their trees change. On top of that, filter-repo removes every commit signature, and a commit without its signature is a different commit. GitHub signs the merge commits it creates, so every commit from the first GitHub merge onwards (`fe3032c9`, PR #4, 2026-03-16) changes too. In the rehearsal, 367 of 382 commits changed. Only the 15 commits before that merge keep their hashes.
 - **The tags `v1.0`, `v2.2` and `v2.3` move** to the rewritten commits. They are annotated but not GPG-signed, so nothing needs re-signing. The tag messages and taggers stay the same. GitHub's release pages and their "Source code" archives follow the tag name, so they point at the clean commits afterwards.
-- **Signatures on rewritten commits are lost.** GitHub signs the merge commits it creates. After the rewrite they show as unverified.
+- **Commit signatures are gone.** The merge commits GitHub signed no longer show as verified. filter-repo has no option to keep them.
 - **Commit hashes quoted in `CHANGELOG.md` (156) and in `docs/` (2) become stale.** Step 8.1 updates them from filter-repo's commit map.
 - **Links to old commits** in issues, PR comments and elsewhere stop resolving once GitHub purges the old objects.
 - **Every existing clone is poisoned.** A `git pull` and `git push` from any clone made before the rewrite would bring the files back. Every clone is deleted and re-cloned (step 7).
@@ -122,7 +124,7 @@ Make a complete copy before touching anything. Use a folder outside any working 
 mkdir ~/shopno-rewrite && cd ~/shopno-rewrite
 git clone --mirror git@github.com:fa-saikat/shopno-os.git backup.git
 git -C backup.git bundle create ../shopno-os-before-rewrite.bundle --all
-git bundle verify shopno-os-before-rewrite.bundle
+git -C backup.git bundle verify ../shopno-os-before-rewrite.bundle
 git -C backup.git rev-parse refs/heads/dev refs/heads/main
 ```
 
@@ -202,7 +204,9 @@ git filter-repo --sensitive-data-removal --invert-paths \
   --paths-from-file ../purge-paths.txt
 ```
 
-It fetches every ref first (including `refs/pull/*`), rewrites them all, and prints the first changed commit(s) and cleanup instructions at the end. It may also remove the `origin` remote; the pushes below use full URLs either way.
+It fetches every ref first (including `refs/pull/*`), rewrites them all, and prints the first changed commit(s) and cleanup instructions at the end. In the rehearsal it took under 20 seconds and reported `You rewrote 367 (of 382) commits` and first changed commit `fe3032c9eca70643bf6a858a4836b476fa04aade`.
+
+Its closing advice says to run `git push --force --mirror origin`. **Don't.** `origin` is still set, and `--mirror` would push every local ref (including the stale branches and `refs/pull/*`) and delete server refs that aren't local. Use the explicit pushes in step 6.
 
 Copy filter-repo's records out of the clone straight away. Step 7.1 needs the first changed commits and step 8.1 needs the commit map:
 
@@ -234,7 +238,7 @@ diff <(git -C ../backup.git ls-tree -r --name-only refs/heads/main) \
   | grep -vE 'includes\.chroot/(opt/RetroPie/BIOS/|etc/emulationstation/themes/|opt/retropie/configs/(all/emulationstation/(downloaded_images/|gamelists/)|psp/PSP/SAVEDATA/|n64/mupen64plus/save/)|opt/retropie/libretrocores/lr-vecx/)|\.(lpl|bak|pyc)$|es_log' ; echo "other removals: $?"
 ```
 
-Both must print exit status `1` (nothing found).
+Both must print exit status `1` (nothing found). In the rehearsal, `main` lost 2,501 files.
 
 **No purged path is left anywhere in history.**
 
@@ -260,7 +264,13 @@ git for-each-ref --format='%(refname) %(objecttype) %(objectname:short)' refs/he
 git tag -n1 v1.0 v2.2 v2.3
 ```
 
-**Size.** `git count-objects -vH` should show the pack well below the old 348 MiB.
+**Size.** `git count-objects -vH` should show the pack well below the old 348 MiB. The rehearsal got 239 MiB.
+
+**The first changed commit is gone.**
+
+```bash
+git cat-file -t fe3032c9eca70643bf6a858a4836b476fa04aade   # must fail
+```
 
 ---
 
@@ -380,7 +390,7 @@ open(path, "w").write(re.sub(r"`([0-9a-f]{7,12})`", swap, text))
 EOF
 ```
 
-Check any `unresolved` lines by hand, run the same script on the two files in `docs/` that quote hashes (`docs/naming-law.md` and `docs/temporary/phase-4-remediation-steps.md`), and open a PR.
+In the rehearsal this updated 114 lines with nothing unresolved, and every hash in the result existed in the new history. Check any `unresolved` lines by hand, run the same script on the two files in `docs/` that quote hashes (`docs/naming-law.md` and `docs/temporary/phase-4-remediation-steps.md`), and open a PR.
 
 ### 8.2 Release 2.3.1
 
