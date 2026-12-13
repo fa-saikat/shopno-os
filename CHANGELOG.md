@@ -1,3 +1,15 @@
+## [Unreleased]
+
+### 🐛 Bug Fixes
+
+**Gaming**
+
+- Gaming: console BIOS files are no longer included; users supply their own. `~/RetroPie/BIOS` now holds a README listing the file names each system expects. Save files and firmware left over from the development machine are removed too
+
+### 🔧 Build System
+
+- New lint `tests/lint/check-no-firmware-blobs.sh` fails if BIOS, firmware or `*.bin`/`*.rom`/`*.bios` files appear in any `includes.chroot`
+
 ## [2.3] - 2026-12-12
 
 ### ✨ Features
