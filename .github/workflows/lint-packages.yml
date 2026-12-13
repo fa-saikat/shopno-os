@@ -46,6 +46,11 @@ jobs:
       - name: Brand variable usage completeness
         run: bash tests/lint/check-brand-vars-used.sh
 
+      # Shipped files must work for any user name: no /home/<name> paths,
+      # no history, logs or backups from a development machine.
+      - name: No hardcoded home paths or dev-machine leftovers
+        run: bash tests/lint/check-no-home-paths.sh
+
       # scripts/dev/lint-packages.sh - the build-pipeline lint step
       # (naming convention, empty lists, package-name format, intra-list
       # duplicates, edition/flavor duplicates, layer-policy violations).

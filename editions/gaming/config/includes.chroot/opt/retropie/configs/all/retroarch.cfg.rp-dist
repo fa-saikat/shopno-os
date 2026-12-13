@@ -824,7 +824,7 @@ menu_unified_controls = "true"
 
 # Sets the System/BIOS directory.
 # Implementations can query for this directory to load BIOSes, system-specific configs, etc.
-system_directory = "/home/jadupc/RetroPie/BIOS"
+system_directory = "~/RetroPie/BIOS"
 
 # Save all downloaded files to this directory.
 # core_assets_directory =
@@ -841,7 +841,7 @@ system_directory = "/home/jadupc/RetroPie/BIOS"
 # thumbnails_directory =
 
 # File browser directory. Sets start directory for menu file browser.
-rgui_browser_directory = "/home/jadupc/RetroPie/roms"
+rgui_browser_directory = "~/RetroPie/roms"
 
 # Core directory for libretro core implementations.
 # libretro_directory =

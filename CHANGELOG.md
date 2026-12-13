@@ -1,3 +1,16 @@
+## [Unreleased]
+
+### 🐛 Bug Fixes
+
+**Gaming**
+
+- Gaming: ROM folders, BIOS lookup and the RetroPie menu icons now work for any user name, not only `jadupc`. EmulationStation, RetroArch and PPSSPP configs use `~` instead of `/home/jadupc`
+- Gaming: play history, logs, backups and other files left over from the development machine are removed
+
+### 🔧 Build System
+
+- New lint `tests/lint/check-no-home-paths.sh` fails on `/home/<name>` paths or development-machine leftovers in any `includes.chroot` or `skel`
+
 ## [2.3] - 2026-12-12
 
 ### ✨ Features
