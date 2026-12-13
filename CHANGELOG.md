@@ -4,12 +4,22 @@
 
 **Gaming**
 
-- Gaming: ROM folders, BIOS lookup and the RetroPie menu icons now work for any user name, not only `jadupc`. EmulationStation, RetroArch and PPSSPP configs use `~` instead of `/home/jadupc`
+- Gaming: console BIOS files are no longer included; users supply their own in `~/RetroPie/BIOS`. Save files and firmware left over from the development machine are removed too
+- Gaming: users added after installation now get the same setup as the first user. The first-boot service that linked `~/RetroPie`, `~/.emulationstation` and `~/.config/retroarch` into the first user's home is removed. RetroArch's gamepad profiles, core info, assets and shaders are set in its config instead, and every new user gets the welcome-app flag from `/etc/skel`
+- Gaming: the EmulationStation themes (carbon-2021 and the three ComicBook themes) are removed, because their licence forbids commercial distribution. Gaming mode uses ROM Manager, so only the EmulationStation fallback is affected
+- Gaming: box art and game lists scraped on the development machine are removed; ROM Manager's Skyscraper scrape creates them for the user's own games
+- Gaming: ROM folders and BIOS lookup now work for any user name, not only `jadupc`. EmulationStation, RetroArch and PPSSPP configs use `~` instead of `/home/jadupc`
 - Gaming: play history, logs, backups and other files left over from the development machine are removed
 
 ### 🔧 Build System
 
+- New lint `tests/lint/check-no-firmware-blobs.sh` fails if BIOS, firmware or `*.bin`/`*.rom`/`*.bios` files appear in any `includes.chroot`
+- New lint `tests/lint/check-no-bundled-game-media.sh` fails if EmulationStation themes or scraped game media appear in any `includes.chroot`
 - New lint `tests/lint/check-no-home-paths.sh` fails on `/home/<name>` paths or development-machine leftovers in any `includes.chroot` or `skel`
+
+### 📖 Documentation
+
+- `editions/gaming/THIRD-PARTY-NOTICES.md` lists every emulator, core, script and asset the gaming edition bundles, with its licence and source
 
 ## [2.3] - 2026-12-12
 
