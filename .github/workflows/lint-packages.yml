@@ -51,6 +51,11 @@ jobs:
       - name: No BIOS or firmware files in overlays
         run: bash tests/lint/check-no-firmware-blobs.sh
 
+      # No EmulationStation themes (the bundled ones were non-commercial)
+      # and no scraped box art; users scrape their own games.
+      - name: No bundled themes or game media in overlays
+        run: bash tests/lint/check-no-bundled-game-media.sh
+
       # scripts/dev/lint-packages.sh - the build-pipeline lint step
       # (naming convention, empty lists, package-name format, intra-list
       # duplicates, edition/flavor duplicates, layer-policy violations).
