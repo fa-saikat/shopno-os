@@ -20,6 +20,7 @@
 ### 📖 Documentation
 
 - `editions/gaming/THIRD-PARTY-NOTICES.md` lists every emulator, core, script and asset the gaming edition bundles, with its licence and source
+- `docs/runbooks/history-rewrite-bios.md`: how to remove the BIOS files, non-commercial themes, scraped media and dev-machine leftovers from git history and from both public repos
 
 ## [2.3] - 2026-12-12
 
