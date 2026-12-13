@@ -1,0 +1,9 @@
+# Exceptions for tests/lint/check-no-firmware-blobs.sh
+#
+# One repo-relative path per line. Only for files that match *.bin, *.rom or
+# *.bios and are legitimately shipped (never console BIOS, firmware dumps or
+# save files). Say why on the line above each entry.
+#
+# Example:
+#   # Free firmware written for this project, licence: MIT
+#   editions/foo/config/includes.chroot/usr/share/foo/firmware.bin

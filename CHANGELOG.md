@@ -4,11 +4,13 @@
 
 **Gaming**
 
+- Gaming: console BIOS files are no longer included; users supply their own. `~/RetroPie/BIOS` now holds a README listing the file names each system expects. Save files and firmware left over from the development machine are removed too
 - Gaming: the EmulationStation themes (carbon-2021 and the three ComicBook themes) are removed, because their licence forbids commercial distribution. Gaming mode uses ROM Manager, so only the EmulationStation fallback is affected
 - Gaming: box art and game lists scraped on the development machine are removed; ROM Manager's Skyscraper scrape creates them for the user's own games
 
 ### 🔧 Build System
 
+- New lint `tests/lint/check-no-firmware-blobs.sh` fails if BIOS, firmware or `*.bin`/`*.rom`/`*.bios` files appear in any `includes.chroot`
 - New lint `tests/lint/check-no-bundled-game-media.sh` fails if EmulationStation themes or scraped game media appear in any `includes.chroot`
 
 ### 📖 Documentation

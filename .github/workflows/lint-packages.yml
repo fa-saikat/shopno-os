@@ -46,6 +46,11 @@ jobs:
       - name: Brand variable usage completeness
         run: bash tests/lint/check-brand-vars-used.sh
 
+      # The ISOs ship no console BIOS, firmware or save files; users add
+      # their own to ~/RetroPie/BIOS.
+      - name: No BIOS or firmware files in overlays
+        run: bash tests/lint/check-no-firmware-blobs.sh
+
       # No EmulationStation themes (the bundled ones were non-commercial)
       # and no scraped box art; users scrape their own games.
       - name: No bundled themes or game media in overlays
