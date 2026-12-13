@@ -1,3 +1,20 @@
+## [Unreleased]
+
+### 🐛 Bug Fixes
+
+**Gaming**
+
+- Gaming: the EmulationStation themes (carbon-2021 and the three ComicBook themes) are removed, because their licence forbids commercial distribution. Gaming mode uses ROM Manager, so only the EmulationStation fallback is affected
+- Gaming: box art and game lists scraped on the development machine are removed; ROM Manager's Skyscraper scrape creates them for the user's own games
+
+### 🔧 Build System
+
+- New lint `tests/lint/check-no-bundled-game-media.sh` fails if EmulationStation themes or scraped game media appear in any `includes.chroot`
+
+### 📖 Documentation
+
+- `editions/gaming/THIRD-PARTY-NOTICES.md` lists every emulator, core, script and asset the gaming edition bundles, with its licence and source
+
 ## [2.3] - 2026-12-12
 
 ### ✨ Features
