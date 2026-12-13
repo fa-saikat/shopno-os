@@ -4,7 +4,8 @@
 
 **Gaming**
 
-- Gaming: console BIOS files are no longer included; users supply their own. `~/RetroPie/BIOS` now holds a README listing the file names each system expects. Save files and firmware left over from the development machine are removed too
+- Gaming: console BIOS files are no longer included; users supply their own in `~/RetroPie/BIOS`. Save files and firmware left over from the development machine are removed too
+- Gaming: users added after installation now get the same setup as the first user. The first-boot service that linked `~/RetroPie`, `~/.emulationstation` and `~/.config/retroarch` into the first user's home is removed. RetroArch's gamepad profiles, core info, assets and shaders are set in its config instead, and every new user gets the welcome-app flag from `/etc/skel`
 - Gaming: the EmulationStation themes (carbon-2021 and the three ComicBook themes) are removed, because their licence forbids commercial distribution. Gaming mode uses ROM Manager, so only the EmulationStation fallback is affected
 - Gaming: box art and game lists scraped on the development machine are removed; ROM Manager's Skyscraper scrape creates them for the user's own games
 

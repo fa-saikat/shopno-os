@@ -49,4 +49,4 @@ The live ISO logs in to Xfce, as before, so Calamares can be run from it. Instal
 - **What the package owns:** the session (`shopno.desktop`), its systemd user units, the home screen and the gamepad profiles. The package doesn't touch `/etc`, and it doesn't register as `x-session-manager`. So the live session keeps LightDM's default, `lightdm-xsession`, which starts Xfce.
 - **What this edition owns:**
   - Calamares `modules/displaymanager.conf` sets `defaultDesktopEnvironment` to `shopno`. Calamares then writes `user-session=shopno` into the installed system's `lightdm.conf`. Without that setting, it would detect Xfce and write `user-session=xfce`.
-  - `shopno-os-firstboot` creates the welcome app's flag file, which the shell reads.
+  - `skel/.config/jadupc/welcome-autostart` gives every new user the flag file that makes the shell show the welcome app once.

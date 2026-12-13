@@ -24,7 +24,7 @@ Paths below are relative to `config/includes.chroot/`.
 ## Not included
 
 - **Console BIOS and firmware files.** Users copy their own into
-  `~/RetroPie/BIOS`; `opt/RetroPie/BIOS/README.txt` lists the file names.
+  `~/RetroPie/BIOS`.
 - **EmulationStation themes.** carbon-2021, ComicBook, ComicBook_4-3 and
   ComicBook_SE-Wheelart were removed because their licence (CC BY-NC-SA)
   forbids commercial distribution. EmulationStation is only the fallback
@@ -104,7 +104,6 @@ PCSX2 is not part of the image.
 | Component | Path | Licence | Checked from | Source |
 |---|---|---|---|---|
 | runcommand, joy2key, retropiemenu, `lib/*.sh` | `opt/retropie/supplementary/runcommand`, `opt/retropie/admin/joy2key`, `opt/retropie/supplementary/retropiemenu`, `opt/retropie/lib` | GPL-3.0 (RetroPie-Setup) | file header points to RetroPie-Setup's LICENSE.md | https://github.com/RetroPie/RetroPie-Setup |
-| RetroPie menu entries and icons | `opt/RetroPie/retropiemenu` | GPL-3.0 (RetroPie-Setup) | upstream | https://github.com/RetroPie/RetroPie-Setup |
 | `emulationstation` launcher | `usr/bin/emulationstation` | GPL-3.0 (RetroPie-Setup) | upstream | https://github.com/RetroPie/RetroPie-Setup |
 
 ## RetroArch assets, shaders and core info
