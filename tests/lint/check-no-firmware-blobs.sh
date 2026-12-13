@@ -9,8 +9,7 @@
 #   coming back into any layer's includes.chroot by accident.
 #
 # WHAT IS CHECKED (every layer: base, editions/*, flavors/*, hardware/*):
-#   1. */config/includes.chroot/opt/RetroPie/BIOS/ holds nothing but
-#      README.txt.
+#   1. Nothing exists under */config/includes.chroot/opt/RetroPie/BIOS/.
 #   2. No file named *.bin, *.rom or *.bios (any letter case) exists anywhere
 #      under */config/includes.chroot/.
 #
@@ -71,11 +70,10 @@ echo
 
 violations=0
 
-# Check 1: the BIOS folder holds only README.txt.
+# Check 1: nothing in a shipped BIOS folder.
 while IFS= read -r -d '' f; do
     f="${f#./}"
-    [[ "$(basename "${f}")" == "README.txt" && "$(dirname "${f}")" == */opt/RetroPie/BIOS ]] && continue
-    echo "  [fail]  BIOS folder must hold only README.txt: ${f}"
+    echo "  [fail]  file in a BIOS folder: ${f}"
     violations=$((violations + 1))
 done < <(find "${layer_roots[@]}" -path '*/config/includes.chroot/opt/RetroPie/BIOS/*' \
              ! -type d -print0 | sort -z)
