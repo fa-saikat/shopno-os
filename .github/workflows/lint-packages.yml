@@ -46,6 +46,11 @@ jobs:
       - name: Brand variable usage completeness
         run: bash tests/lint/check-brand-vars-used.sh
 
+      # The ISOs ship no console BIOS, firmware or save files; users add
+      # their own to ~/RetroPie/BIOS.
+      - name: No BIOS or firmware files in overlays
+        run: bash tests/lint/check-no-firmware-blobs.sh
+
       # scripts/dev/lint-packages.sh - the build-pipeline lint step
       # (naming convention, empty lists, package-name format, intra-list
       # duplicates, edition/flavor duplicates, layer-policy violations).
