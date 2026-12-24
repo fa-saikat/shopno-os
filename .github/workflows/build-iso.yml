@@ -118,7 +118,7 @@ jobs:
       # machine step via scripts/release/sign-iso.sh). Lint runs inside
       # build.sh too - defense in depth, not skipped.
       - name: Build ISO
-        run: sudo ./scripts/build/build.sh "${PROFILE}" --skip-sign --jobs "$(nproc)"
+        run: sudo ./scripts/build/build.sh "${PROFILE}" --skip-sign
 
       - name: Locate built ISO
         id: iso

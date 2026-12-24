@@ -20,7 +20,6 @@
 # OPTIONS:
 #   --profile P    Build profile, core-family only (default: shopno-os-core)
 #   --output-dir D Directory for tarball + manifest (default: build/container/)
-#   --jobs N       Reserved for future parallel steps (default: nproc)
 #   --dry-run      Print plan, do not execute
 #   --keep-rootfs  Keep the unpacked rootfs tree for inspection
 #   -h, --help     Show this help

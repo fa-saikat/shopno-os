@@ -186,7 +186,7 @@ if [[ -n "${MEM_GB}" && "${MEM_GB}" -lt 8 ]]; then
     log_warn "Under 8 GB RAM - QEMU boot tests (2 GB each) plus a build will squeeze. Close browsers, or expect slowness."
 fi
 if [[ "${NPROC_VAL}" -lt 4 ]]; then
-    log_warn "Under 4 CPUs - builds work, slowly. Use --jobs to match what exists."
+    log_warn "Under 4 CPUs - builds work, slowly."
 fi
 if ! have_cmd gum; then
     log_info "Installing gum (prompt UI)..."

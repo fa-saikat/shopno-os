@@ -58,7 +58,7 @@ Builds one ISO on the self-hosted runner (`shopno-iso-builder`: 8 vCPU / 16 GB, 
 Checkout
   → Free disk space (reclaim ~gigabytes of preinstalled toolchains never used)
   → Install build dependencies (+ pinned Debian trixie live-build/keyring — see §5)
-  → build.sh <profile> --skip-sign --jobs $(nproc)
+  → build.sh <profile> --skip-sign
   → Locate built ISO
   → Package-presence smoke test        (blocking)
   → Boot gate smoke test               (blocking since #42 graduation)
