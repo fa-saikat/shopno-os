@@ -7,7 +7,7 @@
 
 A Debian-based Linux distribution built from composable layers — with a build, test, and supply-chain pipeline that proves every artifact instead of just producing it.
 
-> ShopnoOS 2.2 "Uday" · Debian trixie base · `dev` is where work lands, `main` takes merges + tags only.
+> ShopnoOS 2.4 "Uday" · Debian trixie base · `dev` is where work lands, `main` takes merges + tags only.
 
 ---
 
@@ -39,7 +39,7 @@ choices; `--dry-run` previews without changing anything):
 ```bash
 # Build an ISO (needs Debian host, root, live-build toolchain)
 sudo ./scripts/build/build.sh shopno-os-core
-# → build/output/shopno-os-2.2-core-none-<arch>-<date>.iso
+# → build/output/shopno-os-2.4-core-none-<arch>-<date>.iso
 
 # Build the OCI image instead (minutes, rootless where possible)
 ./scripts/build/build-container.sh
@@ -70,7 +70,7 @@ profiles/      composition declarations: edition + flavor + hardware + arch
 scripts/       build / dev / lib / release tooling (lb build is never invoked directly)
 tests/         lint suites + smoke gates + expected-count fixtures
 infra/         self-hosted runner as Terraform + cloud-init (reproducible CI hardware)
-docs/          guides, ADRs (001–009), CI/CD reference, release process
+docs/          guides, ADRs (001–010), CI/CD reference, release process
 ```
 
 ## Documentation
