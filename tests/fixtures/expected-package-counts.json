@@ -60,7 +60,8 @@
         "observed_installed": 1852,
         "critical_present": "7/7",
         "date": "2026-09-19",
-        "note": "xorriso 1.5.x cannot parse this image (multi-extent SUSP CE from >4GB squashfs); extracted via 7z fallback"
+        "note": "xorriso 1.5.x cannot parse this image (multi-extent SUSP CE from >4GB squashfs); extracted via 7z fallback",
+        "critical_list_changed": "7/7 was measured when kodi was critical; kodi was dropped in #135, so the list now has 6 packages. Re-validate against a 2.4 gaming ISO."
       },
       "critical_packages": [
         "antimicro",

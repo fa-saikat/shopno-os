@@ -56,7 +56,7 @@ lb --version
 |----------|---------|-------------|
 | RAM | 4 GB | 8 GB+ |
 | Free disk space | 20 GB | 40 GB+ |
-| CPU cores | 2 | 4+ (use `--jobs`) |
+| CPU cores | 2 | 4+ |
 | Internet | Required | Fast connection speeds up `debootstrap` significantly |
 
 The build process downloads packages from Debian mirrors during the chroot stage. Build time on a fast machine with a warm apt cache is approximately 15–30 minutes. Cold builds with no cache on a slow connection can take over an hour.
@@ -199,7 +199,7 @@ Runs `scripts/build/inject-packages.sh`, which symlinks package list files from 
 
 **Stage 8 - Run `lb build`**
 
-Executes `lb build --jobs N` inside `build/<profile>/`. This is the longest stage. It:
+Executes `lb build` inside `build/<profile>/`. This is the longest stage. It:
 - Runs `debootstrap` to create a minimal Debian chroot
 - Installs all packages from the assembled package lists
 - Applies all `includes.chroot/` file overlays
@@ -271,7 +271,6 @@ The intermediate build directory `build/<profile>/` is left intact after the bui
 | `--dry-run` | off | Print what every stage would do without executing anything. Does not require root. Useful for verifying a profile before committing to a full build. |
 | `--skip-lint` | off | Skip the package duplicate check. Not recommended - lint failures indicate real conflicts that will break the build anyway, just later and with worse error messages. |
 | `--skip-sign` | off | Skip GPG signing and checksum generation. Use during development when no GPG key is configured. |
-| `--jobs N` | `nproc` | Number of parallel jobs passed to `lb build`. Defaults to the number of CPU cores. Reduce if the build host is under memory pressure. |
 | `--output-dir D` | `build/output/` | Move the final ISO and artifacts to this directory instead of the default. |
 
 ---

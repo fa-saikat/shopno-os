@@ -563,7 +563,6 @@ The main entry point is `scripts/build/build.sh`. Run it directly - never invoke
 | `--dry-run` | Print what would happen, do not execute |
 | `--skip-lint` | Skip duplicate package check (not recommended) |
 | `--skip-sign` | Skip GPG signing |
-| `--jobs N` | Parallel jobs passed to `lb build` (default: `nproc`) |
 | `--output-dir D` | Move final ISO to this directory (default: `build/output/`) |
 
 **Pipeline stages in order:**
@@ -609,7 +608,7 @@ Stage 7   Inject package lists
 
 Stage 8   Run lb build
           └── pushd build/<profile>/
-              lb build --jobs N
+              lb build
               └── output logged to build/<profile>/build.log
 
 Stage 9   Stamp ISO

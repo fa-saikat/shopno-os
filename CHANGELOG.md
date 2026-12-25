@@ -1,5 +1,15 @@
 ## [Unreleased]
 
+### 🔧 Build System
+
+- `build.sh`: when `lb build` fails, the script now prints the exit code and the path to `build.log` instead of only a stack trace (#151)
+- `build.sh`: the `--jobs` option is removed. It never did anything, because `lb build` has no parallel-jobs option. CI no longer passes it (#150)
+- `prepare-lb-config.sh` no longer stops with "WP_DEST: unbound variable" when the GRUB background exists but the base wallpaper doesn't (#155)
+
+### 📖 Documentation
+
+- `CONTRIBUTING.md` written; README updated for 2.4 (#164)
+
 ## [2.3.1] - 2026-12-14
 
 A licensing point release. The gaming edition no longer ships console BIOS files, firmware, save files, non-commercial themes or scraped media. The 2.2 and 2.3 gaming ISOs are withdrawn; use 2.3.1. The desktop and core ISOs are rebuilt at 2.3.1 with no changes beyond the version.

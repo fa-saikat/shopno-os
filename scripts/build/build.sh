@@ -17,7 +17,6 @@
 #   --dry-run       Print what would happen, do not execute lb build
 #   --skip-lint     Skip the package lint check (not recommended)
 #   --skip-sign     Skip GPG signing after build
-#   --jobs N        Parallel jobs for lb build (default: nproc)
 #   --output-dir D  Directory to move final ISO to (default: ./build/output/)
 #
 # PRECONDITIONS (run before Step 1, unnumbered):
@@ -59,7 +58,6 @@ OPT_NO_CLEAN=0
 OPT_DRY_RUN=0
 OPT_SKIP_LINT=0
 OPT_SKIP_SIGN=0
-OPT_JOBS="$(nproc)"
 OPT_OUTPUT_DIR="${OS_REPO_ROOT}/build/output"
 
 _usage() {
@@ -71,7 +69,6 @@ Options:
   --dry-run        Print plan, do not build
   --skip-lint      Skip duplicate package check
   --skip-sign      Skip GPG signing
-  --jobs N         Parallel jobs (default: nproc = $(nproc))
   --output-dir D   Move final ISO here (default: build/output/)
   -h, --help       Show this help
 
@@ -89,7 +86,6 @@ while [[ $# -gt 0 ]]; do
         --dry-run)      OPT_DRY_RUN=1     ;;
         --skip-lint)    OPT_SKIP_LINT=1   ;;
         --skip-sign)    OPT_SKIP_SIGN=1   ;;
-        --jobs)         OPT_JOBS="${2}"; shift ;;
         --output-dir)   OPT_OUTPUT_DIR="${2}"; shift ;;
         -h|--help)      _usage ;;
         -*)             log_error "Unknown option: ${1}"; _usage ;;
@@ -144,7 +140,6 @@ log_info "Distribution : ${LB_DISTRIBUTION}"
 log_info "ISO name     : ${ISO_FILENAME}"
 log_info "Build dir    : ${BUILD_DIR}"
 log_info "Output dir   : ${OPT_OUTPUT_DIR}"
-log_info "Jobs         : ${OPT_JOBS}"
 
 # ---------------------------------------------------------------------------
 # Pin SOURCE_DATE_EPOCH for reproducible timestamps (Phase 1, sets up
@@ -214,9 +209,13 @@ log_step "Step 5/8 - Running lb build"
 if [[ "${OPT_DRY_RUN}" -eq 0 ]]; then
     pushd "${BUILD_DIR}" > /dev/null
         log_info "Working directory: $(pwd)"
-        _run lb build 2>&1 \
-            | tee "${BUILD_DIR}/build.log"
-        LB_EXIT="${PIPESTATUS[0]}"
+        # Run as an if-condition so neither errexit nor the ERR trap
+        # fires: a failing lb build must reach the LB_EXIT check below.
+        if _run lb build 2>&1 | tee "${BUILD_DIR}/build.log"; then
+            LB_EXIT=0
+        else
+            LB_EXIT="${PIPESTATUS[0]}"
+        fi
     popd > /dev/null
 
     if [[ "${LB_EXIT}" -ne 0 ]]; then
@@ -226,7 +225,7 @@ if [[ "${OPT_DRY_RUN}" -eq 0 ]]; then
     fi
     log_success "lb build completed successfully."
 else
-    log_warn "[dry-run] Would run: lb build --jobs ${OPT_JOBS} (in ${BUILD_DIR})"
+    log_warn "[dry-run] Would run: lb build (in ${BUILD_DIR})"
 fi
 
 # ---------------------------------------------------------------------------

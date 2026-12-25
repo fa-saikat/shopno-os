@@ -237,9 +237,11 @@ DISTRO_SUPPORT_URL="${URL_SUPPORT:-${DISTRO_WEBSITE}/support}"
 EOF
 
 # Wallpaper (base)
+# WP_DEST is set unconditionally: the GRUB background block below copies
+# into it too, and must work even when the base wallpaper is missing.
 BASE_WALLPAPER="$(brand_wallpaper_base)"
+WP_DEST="${INCLUDES_CHROOT}/usr/share/backgrounds/base"
 if [[ -f "${BASE_WALLPAPER}" ]]; then
-    WP_DEST="${INCLUDES_CHROOT}/usr/share/backgrounds/base"
     mkdir -p "${WP_DEST}"
     cp "${BASE_WALLPAPER}" "${WP_DEST}/"
     log_debug "Base wallpaper injected."
@@ -270,6 +272,7 @@ if [[ -f "${GRUB_BG}" ]]; then
     mkdir -p "${GRUB_THEME_DEST}"
     cp "${GRUB_BG}" "${GRUB_THEME_DEST}/background.png"
     # For installed system's grub
+    mkdir -p "${WP_DEST}"
     cp "${GRUB_BG}" "${WP_DEST}/grub-default.png"
     log_debug "GRUB background injected."
 fi
