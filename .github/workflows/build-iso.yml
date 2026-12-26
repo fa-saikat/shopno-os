@@ -169,6 +169,8 @@ jobs:
       # break the next job's checkout (EACCES on rmdir, proven in T5).
       # Hosted runners never notice (fresh VM per job). Upload first,
       # then flatten unconditionally — logs already shipped above.
+      # build/logs/ holds build.sh's per-attempt copies of build.log
+      # (root-owned too); build.log itself was uploaded above.
       - name: Clean build tree (self-hosted persistence)
         if: always()
-        run: sudo rm -rf "build/${{ env.PROFILE }}" build/output
+        run: sudo rm -rf "build/${{ env.PROFILE }}" build/output build/logs
