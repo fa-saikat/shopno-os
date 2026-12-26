@@ -20,6 +20,7 @@
 #
 # WHAT IT NEVER TOUCHES:
 #   - build/output/            (final ISOs - protected)
+#   - build/logs/              (one log per lb build attempt - protected)
 #   - brand/, editions/, flavors/, hardware/, base/
 #   - Any source files
 #
@@ -96,8 +97,8 @@ declare -a TARGETS=()
 if [[ "${OPT_ALL}" -eq 1 ]]; then
     while IFS= read -r -d '' d; do
         local_name="$(basename "${d}")"
-        # Never touch output/ or cache/
-        [[ "${local_name}" == "output" || "${local_name}" == "cache" ]] && continue
+        # Never touch output/, cache/ or logs/
+        [[ "${local_name}" == "output" || "${local_name}" == "cache" || "${local_name}" == "logs" ]] && continue
         TARGETS+=("${d}")
     done < <(find "${BUILD_ROOT}" -mindepth 1 -maxdepth 1 -type d -print0 2>/dev/null)
 else

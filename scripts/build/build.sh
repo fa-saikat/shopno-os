@@ -211,7 +211,14 @@ if [[ "${OPT_DRY_RUN}" -eq 0 ]]; then
         log_info "Working directory: $(pwd)"
         # Run as an if-condition so neither errexit nor the ERR trap
         # fires: a failing lb build must reach the LB_EXIT check below.
-        if _run lb build 2>&1 | tee "${BUILD_DIR}/build.log"; then
+        # A copy of each attempt's log goes to build/logs/, which clean.sh
+        # keeps: build.log itself is overwritten by the next attempt and
+        # wiped with the build directory.
+        ATTEMPT_LOG_DIR="${OS_REPO_ROOT}/build/logs/${PROFILE_NAME}"
+        mkdir -p "${ATTEMPT_LOG_DIR}"
+        ATTEMPT_LOG="${ATTEMPT_LOG_DIR}/lb-build-$(date -u +%Y%m%d-%H%M%S).log"
+        log_info "Attempt log: ${ATTEMPT_LOG}"
+        if _run lb build 2>&1 | tee "${BUILD_DIR}/build.log" "${ATTEMPT_LOG}"; then
             LB_EXIT=0
         else
             LB_EXIT="${PIPESTATUS[0]}"
@@ -221,6 +228,7 @@ if [[ "${OPT_DRY_RUN}" -eq 0 ]]; then
     if [[ "${LB_EXIT}" -ne 0 ]]; then
         log_error "lb build failed with exit code ${LB_EXIT}."
         log_error "Check the build log: ${BUILD_DIR}/build.log"
+        log_error "(kept after a clean rebuild as ${ATTEMPT_LOG})"
         exit "${LB_EXIT}"
     fi
     log_success "lb build completed successfully."

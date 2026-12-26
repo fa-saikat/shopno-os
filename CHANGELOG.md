@@ -5,6 +5,9 @@
 - `build.sh`: when `lb build` fails, the script now prints the exit code and the path to `build.log` instead of only a stack trace (#151)
 - `build.sh`: the `--jobs` option is removed. It never did anything, because `lb build` has no parallel-jobs option. CI no longer passes it (#150)
 - `prepare-lb-config.sh` no longer stops with "WP_DEST: unbound variable" when the GRUB background exists but the base wallpaper doesn't (#155)
+- Builds download Debian packages from `deb.debian.org` instead of `mirror.sg.gs`. A third-party mirror caught mid-sync failed single packages until its next sync, and retrying didn't help
+- apt retries a failed download up to 5 times during the build (`base/config/apt/apt.conf`, build-time only, not shipped)
+- Every `lb build` attempt keeps its own log in `build/logs/<profile>/`, which `clean.sh` doesn't remove, so a failed attempt's log survives a clean rebuild
 
 ### 📖 Documentation
 
