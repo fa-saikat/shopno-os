@@ -107,7 +107,7 @@ git log --oneline -5
 
 Do not release from a dirty working tree. Uncommitted changes will not be reproducible and will not match what is tagged.
 
-Every ISO records where it came from (#126): `build.sh` reads the commit, branch and whether the working tree was dirty (untracked files count, because the build uses the working tree) before it starts, and writes them into the ISO's manifest and into `/.shopno-os-build-info` on the ISO. A dirty tree never stops a build, only warns. `publish.sh` refuses to release an ISO whose manifest records a dirty tree or an unknown commit, unless given `--allow-dirty`.
+Every ISO records where it came from (#126, ADR-013): `build.sh` reads the commit, branch and whether the working tree was dirty (untracked files count, because the build uses the working tree) before it starts, and writes them into the ISO's manifest and into `/.shopno-os-build-info` on the ISO. A dirty tree never stops a build, only warns. `publish.sh` refuses to release an ISO whose manifest records a dirty tree or an unknown commit, unless given `--allow-dirty`.
 
 ---
 
