@@ -21,8 +21,8 @@
 #
 # OPTIONS:
 #   --name NAME      VM, hostname, runner name, workspace
-#                    (default: shopno-iso-builder)
-#   --canary         Shorthand: --name shopno-iso-builder-canary and
+#                    (default: iso-builder-prod)
+#   --canary         Shorthand: --name iso-builder-canary and
 #                    labels self-hosted,linux,iso-builder-canary,kvm
 #   --labels L,L     Runner labels (default: self-hosted,linux,iso-builder,kvm)
 #   --vcpu N         vCPUs (2 .. host threads)
@@ -59,9 +59,9 @@ _usage() {
 readonly REPO="fa-saikat/shopno-os"
 readonly URI="qemu:///system"
 readonly NETWORK="shopno-runner"
-readonly PROD_NAME="shopno-iso-builder"
+readonly PROD_NAME="iso-builder-prod"
 readonly PROD_LABELS="self-hosted,linux,iso-builder,kvm"
-readonly CANARY_NAME="shopno-iso-builder-canary"
+readonly CANARY_NAME="iso-builder-canary"
 readonly CANARY_LABELS="self-hosted,linux,iso-builder-canary,kvm"
 # Build floors (variables.tf holds the same numbers).
 readonly MIN_VCPU=2
