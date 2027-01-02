@@ -614,7 +614,7 @@ Stage 8   Run lb build
 Stage 9   Stamp ISO
           └── scripts/build/stamp-iso.sh
               └── embeds build metadata into ISO
-              └── writes build-manifest.json
+              └── writes <iso-stem>.manifest.json (incl. source commit, #126)
 
 Stage 10  Sign ISO + generate checksums
           └── scripts/release/sign-iso.sh
@@ -630,10 +630,10 @@ Stage 11  Move to output directory
 ```
 build/output/
 ├── shopno-os-1.0-desktop-gnome-amd64-20250301.iso
-├── shopno-os-1.0-desktop-gnome-amd64-20250301.iso.sha256
-├── shopno-os-1.0-desktop-gnome-amd64-20250301.iso.sha512
+├── shopno-os-1.0-desktop-gnome-amd64-20250301.sha256
+├── shopno-os-1.0-desktop-gnome-amd64-20250301.sha512
 ├── shopno-os-1.0-desktop-gnome-amd64-20250301.iso.gpg
-└── build-manifest.json
+└── shopno-os-1.0-desktop-gnome-amd64-20250301.manifest.json
 ```
 
 ---

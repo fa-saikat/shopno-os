@@ -11,7 +11,9 @@
 #     1. Renames the ISO to the canonical Naming Law filename
 #     2. Embeds build metadata as a readable file inside the ISO
 #        (visible at /.shopno-os-build-info when the ISO is mounted)
-#     3. Writes a build-manifest.json alongside the ISO for release tooling
+#     3. Writes <iso-stem>.manifest.json alongside the ISO for release tooling
+#        (one per ISO, so editions sharing an output dir don't overwrite each
+#        other; #126)
 #     4. Verifies the ISO is bootable (basic sanity check)
 #
 # The embedded metadata makes every ISO self-documenting:
@@ -31,6 +33,8 @@ source "${LIB_DIR}/brand.sh"
 source "${LIB_DIR}/profile.sh"
 # shellcheck source=../lib/iso-name.sh
 source "${LIB_DIR}/iso-name.sh"
+# shellcheck source=../lib/source-info.sh
+source "${LIB_DIR}/source-info.sh"
 
 # ---------------------------------------------------------------------------
 # Args
@@ -102,6 +106,16 @@ log_success "ISO integrity check passed."
 BUILD_DATE="$(iso_build_date)"
 BUILD_METADATA="$(iso_metadata_env)"
 
+# Source commit. build.sh collects it before the build starts and exports
+# it; collected here only when stamp-iso.sh runs on its own.
+source_info_collect "${OS_REPO_ROOT}"
+SOURCE_SUMMARY="${SOURCE_GIT_COMMIT:-unknown}"
+[[ -n "${SOURCE_GIT_BRANCH}" ]] && SOURCE_SUMMARY+=" (${SOURCE_GIT_BRANCH})"
+case "${SOURCE_GIT_DIRTY}" in
+    true)    SOURCE_SUMMARY+=", DIRTY working tree" ;;
+    unknown) SOURCE_SUMMARY+=", working tree state unknown" ;;
+esac
+
 # ---------------------------------------------------------------------------
 # Embed metadata into the ISO as /.shopno-os-build-info
 # We use xorriso in "jigdo-like" mode to add one file without rebuilding.
@@ -114,6 +128,9 @@ trap 'rm -f "${TMP_META}"' EXIT
 
 cat > "${TMP_META}" <<EOF
 ${BUILD_METADATA}
+OS_ISO_GIT_COMMIT="${SOURCE_GIT_COMMIT}"
+OS_ISO_GIT_BRANCH="${SOURCE_GIT_BRANCH}"
+OS_ISO_GIT_DIRTY="${SOURCE_GIT_DIRTY}"
 # --- Human-readable summary ---
 # ${DISTRO_NAME} ${DISTRO_VERSION} (${DISTRO_CODENAME})
 # Edition  : ${DISTRO_EDITION}
@@ -122,6 +139,7 @@ ${BUILD_METADATA}
 # Arch     : ${DISTRO_ARCH}
 # Built    : ${BUILD_DATE}
 # Filename : ${ISO_FILENAME}
+# Source   : ${SOURCE_SUMMARY}
 EOF
 
 # Use xorriso to add the file to the ISO in-place
@@ -135,11 +153,12 @@ xorriso \
     || log_warn "xorriso embed failed (non-fatal - ISO is still valid)"
 
 # ---------------------------------------------------------------------------
-# Write build-manifest.json alongside the ISO
+# Write <iso-stem>.manifest.json alongside the ISO
 # ---------------------------------------------------------------------------
-log_step "Writing build-manifest.json"
-
-MANIFEST="${BUILD_DIR}/build-manifest.json"
+# Named from ISO_FILENAME, not recomputed: a build that crosses midnight UTC
+# would otherwise get a manifest dated a day after its ISO.
+MANIFEST="${BUILD_DIR}/${ISO_FILENAME%.iso}.manifest.json"
+log_step "Writing $(basename "${MANIFEST}")"
 
 # Compute size in bytes
 ISO_BYTES="$(stat -c '%s' "${CANONICAL_ISO}" 2>/dev/null || stat -f '%z' "${CANONICAL_ISO}")"
@@ -163,6 +182,7 @@ jq -n \
     --arg iso_sha256      "${SHA256}" \
     --argjson iso_bytes   "${ISO_BYTES}" \
     --arg volume_label    "$(iso_volume_label)" \
+    --argjson source      "$(source_info_json)" \
     '{
         schema_version: $schema_version,
         distro: {
@@ -184,7 +204,8 @@ jq -n \
             volume_label: $volume_label,
             size_bytes:   $iso_bytes,
             sha256:       $iso_sha256
-        }
+        },
+        source: $source
     }' > "${MANIFEST}"
 
 log_success "Manifest written: ${MANIFEST}"
@@ -197,3 +218,4 @@ log_info "  ISO      : ${CANONICAL_ISO}"
 log_info "  Manifest : ${MANIFEST}"
 log_info "  Size     : ${ISO_SIZE}"
 log_info "  SHA256   : ${SHA256}"
+log_info "  Source   : ${SOURCE_SUMMARY}"
