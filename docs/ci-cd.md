@@ -41,22 +41,26 @@ Neither workflow rebuilds on `main`. A tag-triggered `release.yml` (build, sign,
 
 ### 2.1 `lint-packages.yml`
 
-Runs the four fast, no-build-required checks documented in `docs/package-ownership.md` and `docs/branding-guide.md`:
+Runs eight fast, no-build-required checks, mostly documented in `docs/package-ownership.md` and `docs/branding-guide.md`:
 
 1. `tests/lint/check-duplicate-packages.sh` — Golden Rule, per layer instance
 2. `tests/lint/check-no-hardcoded-names.sh` — branding isolation
-3. `tests/lint/check-brand-vars-used.sh` — declared-vs-used brand variables
-4. `scripts/dev/lint-packages.sh` — the same script `build.sh` runs before every build (naming convention, empty lists, package-name format, intra-list duplicates, edition/flavor duplicates, layer-policy violations)
+3. `tests/lint/check-no-retired-names.sh` — the project's old name, anywhere in the tree (#141)
+4. `tests/lint/check-brand-vars-used.sh` — declared-vs-used brand variables
+5. `tests/lint/check-no-firmware-blobs.sh` — no console BIOS or firmware files in overlays
+6. `tests/lint/check-no-bundled-game-media.sh` — no bundled themes or scraped game media
+7. `tests/lint/check-no-home-paths.sh` — no `/home/<name>` paths or dev-machine leftovers in shipped files
+8. `scripts/dev/lint-packages.sh` — the same script `build.sh` runs before every build (naming convention, empty lists, package-name format, intra-list duplicates, edition/flavor duplicates, layer-policy violations)
 
 No build, no root, no live-build toolchain — finishes in roughly 35 seconds. `paths-ignore` skips runs that can't trip a lint check at all (`docs/**`, `**/*.md`, `CHANGELOG.md`). No `workflow_dispatch` — this is a known asymmetry (see [§3](#3-trigger-reference)): there is currently no button to force a standalone lint run outside a push or PR. A branch without a PR gets no CI lint; `build.sh` still lints locally.
 
 ### 2.2 `build-iso.yml`
 
-Builds one ISO on the self-hosted runner (`shopno-iso-builder`: 4 vCPU / 8 GiB today, sized per host by `infra/terraform/create-runner.sh`; nested KVM via host-passthrough) and runs both smoke tests against it:
+Builds one ISO on the self-hosted runner (`iso-builder-prod` since #181: 4 vCPU / 8 GiB today, sized per host by `infra/terraform/create-runner.sh`; nested KVM via host-passthrough) and runs both smoke tests against it:
 
 ```
 Checkout
-  → Free disk space (GitHub-hosted runners only; skipped on shopno-iso-builder)
+  → Free disk space (GitHub-hosted runners only; skipped on the self-hosted runner)
   → Clean apt cache and report disk
   → Install build dependencies
   → Check pinned toolchain (the runner provides live-build, pinned and held; see §5)
@@ -163,7 +167,7 @@ Since ADR-011 the pin lives in `infra/terraform/toolchain.json`. The runner's cl
 
 `tests/smoke/test-packages-present.sh` — **blocking**. Fast, deterministic, no virtualization involved: extracts the squashfs rootlessly (`xorriso`, with the `7z` fallback from [§5](#5-toolchain-workarounds)), single-file-extracts `var/lib/dpkg/status`, and checks the installed package set against `tests/fixtures/expected-package-counts.json`.
 
-Design is deliberately **floor + critical-list, not exact count**: exact counts rot on every upstream Debian change and train people to bump numbers blindly without checking why. A floor catches catastrophic drops; the critical-package list catches layer-merge regressions deterministically, independent of total count drift.
+Design is deliberately **floor + critical-list, not exact count**: exact counts rot on every upstream Debian change and train people to bump numbers blindly without checking why. A floor catches catastrophic drops; the critical-package list catches layer-merge regressions deterministically, independent of total count drift. An optional `forbidden_packages` list fails the test when a package that must not ship is installed: `openssh-server` in every profile and `openssh-client` in core (ADR-012; ADR-003 as amended).
 
 All three fixture profiles (`shopno-os-core`, `shopno-os-desktop-xfce`, `shopno-os-gaming-xfce`) are now validated against real built ISOs (`validated_against_real_iso: true`, with a `validated_detail` block recording the source ISO, observed count, critical-package hit rate, and validation date) — floors sit roughly 17-19% below the observed real count, a consistent cushion across all three:
 
@@ -181,7 +185,7 @@ All three fixture profiles (`shopno-os-core`, `shopno-os-desktop-xfce`, `shopno-
 
 `tests/smoke/test-iso-boots.sh` — **blocking gate since #42 graduated**. Boots the ISO headlessly under QEMU/OVMF (UEFI path only — see the BIOS gap in [§9](#9-tracked-follow-ups)) and checks the serial log for the boot-marker service's verdict, gated on `multi-user.target` specifically rather than the edition's default target (full detail on why in `docs/decisions/002-boot-gate-target-scope.md`).
 
-This followed the project's own non-blocking-first pattern already established for `grype` scanning in the broader DevOps plan (`distro-devops-architecture.md` §3.7): prove the check locally, run it in CI as a metric, promote to blocking once shown reliable in the actual CI environment — not the moment it merges. Graduation history: the hosted era had no `/dev/kvm`, so QEMU fell back to TCG — `core` fit the 600-second budget under TCG while `desktop-xfce` did not. T5's nested KVM retired that constraint (both legs green, run 37205116920 conducted under the new rule), and #42 closed on that evidence. Since #45 the harness exits on verdict instead of waiting out the timeout (detection time logged per run: ~30s core, ~80s desktop on KVM), so the uniform 300s budget is a cap with ~4–10x headroom, not a cost — typical legs complete in minutes.
+This followed the project's own non-blocking-first pattern already established for `grype` scanning in the broader DevOps plan (`distro-devops-architecture.md` §3.7): prove the check locally, run it in CI as a metric, promote to blocking once shown reliable in the actual CI environment — not the moment it merges. Graduation history: the hosted era had no `/dev/kvm`, so QEMU fell back to TCG — `core` fit the 600-second budget under TCG while `desktop-xfce` did not. T5's nested KVM retired that constraint (both legs green, run 37205116920 conducted under the new rule), and #42 closed on that evidence. Since #45 the harness exits on verdict instead of waiting out the timeout (detection time logged per run: ~30–50s core, 80–190s desktop on KVM), so the uniform budget is a cap, not a cost — typical legs complete in minutes. The budget was 300s until #181 raised it to 600s: one desktop boot on the rebuilt runner ran past 300s (its rerun took 120s), and nested KVM on an HDD-backed host varies that much.
 
 ---
 
@@ -200,7 +204,7 @@ This followed the project's own non-blocking-first pattern already established f
 - **Boot-gate promotion** — landed and closed (#42): blocking on both legs since the KVM-backed evidence run; timeouts retained as budgets.
 - **Container sign + attest + verify (slice 4)** — landed: keyless `cosign` sign + SLSA provenance/SBOM attestations on digests, with in-pipeline verification. First full push-half proof awaits artifact-quota recovery (issue #64).
 - **Matrix build**: landed (`core` + `desktop` on PRs, `gaming` dispatch-only).
-- **Self-hosted runner — landed (T5).** ISO builds run on `shopno-iso-builder` (`runs-on: [self-hosted, linux, iso-builder]`); the runner is Terraform-managed per `infra/terraform/README.md` (destroy/apply rebirth proven). Fork rule (D7, enforced on all three workflows): `pull_request` from forks skips every job — untrusted code runs on neither our runners nor our minutes; forks build on their own. **Container stays hosted (T6 decision, reversible):** no measured need (463 MB tarball, no KVM/disk pain) and the ISO cutover soaks first; the fork gate it was waiting for has since landed, so the move is unblocked whenever wanted. Noted in-file in `container-build.yml`. Runner VMs are created by `infra/terraform/create-runner.sh`: it sizes CPU, memory, disk and storage pool from the host, and gives each VM its own terraform workspace, so a canary (label `iso-builder-canary`) can be proven next to the production runner before cutover (#181). Besides the workflow's end-of-job cleanup, the runner has a job-started hook that removes root-owned `build/` leftovers from a job that died before its cleanup ran, so one interrupted build can't break every later checkout.
+- **Self-hosted runner — landed (T5).** ISO builds run on the runner labelled `iso-builder` (`runs-on: [self-hosted, linux, iso-builder]`; the VM is `iso-builder-prod` since the #181 cutover, the original `shopno-iso-builder` is retired); the runner is Terraform-managed per `infra/terraform/README.md` (destroy/apply rebirth proven). Fork rule (D7, enforced on all three workflows): `pull_request` from forks skips every job — untrusted code runs on neither our runners nor our minutes; forks build on their own. **Container stays hosted (T6 decision, reversible):** no measured need (463 MB tarball, no KVM/disk pain) and the ISO cutover soaks first; the fork gate it was waiting for has since landed, so the move is unblocked whenever wanted. Noted in-file in `container-build.yml`. Runner VMs are created by `infra/terraform/create-runner.sh`: it sizes CPU, memory, disk and storage pool from the host, and gives each VM its own terraform workspace, so a canary (label `iso-builder-canary`) can be proven next to the production runner before cutover (#181). Besides the workflow's end-of-job cleanup, the runner has a job-started hook that removes root-owned `build/` leftovers from a job that died before its cleanup ran, so one interrupted build can't break every later checkout.
 - **No `release.yml`, by decision** (ADR-006): tag-triggered build-sign-publish declined — releases stay local/manual.
 - **BIOS serial console gap** (issue #30) — see [§8](#8-known-limits-measured-not-feared).
 - **`lint-packages.yml` has no `workflow_dispatch`** — no way to force a standalone lint run today outside a push or PR.
@@ -212,7 +216,7 @@ This followed the project's own non-blocking-first pattern already established f
 - `docs/architecture.md` §13 — original CI/CD design intent (some entries here supersede it; where they conflict, this document reflects what's actually deployed)
 - `docs/release-process.md` — the manual release checklist this workflow does not yet automate
 - `docs/package-ownership.md`, `docs/branding-guide.md` — what `lint-packages.yml` actually enforces
-- `docs/decisions/001-profile-composition-model.md`, `docs/decisions/002-boot-gate-target-scope.md`, `docs/decisions/008-container-supply-chain.md`, `docs/decisions/011-runner-provisions-toolchain.md` — ADRs referenced above
+- `docs/decisions/001-profile-composition-model.md`, `docs/decisions/002-boot-gate-target-scope.md`, `docs/decisions/003-package-presence-verification-design.md`, `docs/decisions/008-container-supply-chain.md`, `docs/decisions/011-runner-provisions-toolchain.md`, `docs/decisions/012-no-ssh-in-shipped-images.md` — ADRs referenced above
 - `docs/devops-integration-plan.md` (local-only, gitignored), `distro-devops-architecture.md` — the broader roadmap these workflows are the first phase of
 
 ---

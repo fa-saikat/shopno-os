@@ -28,6 +28,8 @@
 ### 📖 Documentation
 
 - `CONTRIBUTING.md` written; README updated for 2.4 (#164)
+- ADR-012 records why no edition ships SSH and core firewalls by default (#141); ADR-003 is amended for the package test's forbidden packages
+- `docs/ci-cd.md`: lists all eight lint checks, names the current runner (`iso-builder-prod`), and gives the boot gate's 600s budget
 
 ## [2.3.1] - 2026-12-14
 
