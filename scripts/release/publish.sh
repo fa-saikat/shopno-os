@@ -18,7 +18,7 @@
 #   - The ISO
 #   - .sha256, .sha512 checksum files
 #   - .iso.gpg signature
-#   - build-manifest.json
+#   - <iso-stem>.manifest.json (required; #126)
 #   - SHA256SUMS, SHA512SUMS (rolling manifests)
 #
 # REMOTE LAYOUT (source of truth - per-edition dirs keep editions apart):
@@ -30,9 +30,14 @@
 #               ├── shopno-os-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-<DATE>.sha256
 #               ├── shopno-os-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-<DATE>.sha512
 #               ├── shopno-os-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-<DATE>.iso.gpg
-#               ├── build-manifest.json
+#               ├── shopno-os-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-<DATE>.manifest.json
 #               ├── SHA256SUMS
 #               └── SHA512SUMS
+#
+# SOURCE CHECK (#126):
+#   The manifest must name this ISO, match its .sha256, and record a clean
+#   build from a known commit. An ISO built from a dirty or unreadable tree
+#   is refused, in --dry-run too, unless --allow-dirty is given.
 # =============================================================================
 set -euo pipefail
 
@@ -54,6 +59,7 @@ source "${LIB_DIR}/secrets.sh"
 # ---------------------------------------------------------------------------
 PROFILE_NAME="${1:-}"
 OPT_DRY_RUN=0
+OPT_ALLOW_DIRTY=0
 OPT_OUTPUT_DIR=""
 
 _usage() {
@@ -63,6 +69,8 @@ Usage: $(basename "$0") <profile-name> [options]
 Options:
   --output-dir D   Override local output dir (default: build/output/)
   --dry-run        Show what would be uploaded, do not transfer
+  --allow-dirty    Publish an ISO whose manifest records a dirty working
+                   tree or an unknown commit (refused by default)
   -h, --help       Show this help
 
 Required environment (unless --dry-run):
@@ -80,6 +88,7 @@ shift  # consume profile name from initial positional capture above
 while [[ $# -gt 0 ]]; do
     case "${1}" in
         --dry-run)     OPT_DRY_RUN=1 ;;
+        --allow-dirty) OPT_ALLOW_DIRTY=1 ;;
         --output-dir)  OPT_OUTPUT_DIR="${2}"; shift ;;
         -h|--help)     _usage ;;
         *) log_error "Unknown option: ${1}"; _usage ;;
@@ -128,7 +137,7 @@ _add_artifact "${OUTPUT_DIR}/${ISO_FILENAME}"                         true
 _add_artifact "${OUTPUT_DIR}/$(iso_checksum_filename sha256)"         true
 _add_artifact "${OUTPUT_DIR}/$(iso_checksum_filename sha512)"         true
 _add_artifact "${OUTPUT_DIR}/$(iso_signature_filename)"               true
-_add_artifact "${OUTPUT_DIR}/build-manifest.json"                     false
+_add_artifact "${OUTPUT_DIR}/$(iso_manifest_filename)"                true
 _add_artifact "${OUTPUT_DIR}/SHA256SUMS"                              false
 _add_artifact "${OUTPUT_DIR}/SHA512SUMS"                              false
 
@@ -136,6 +145,51 @@ if [[ ${#MISSING[@]} -gt 0 ]]; then
     log_error "Required artifact(s) missing - cannot publish."
     log_error "  Run a full build first: ./scripts/build/build.sh ${PROFILE_NAME}"
     exit 1
+fi
+
+# ---------------------------------------------------------------------------
+# Source check: the manifest must describe this ISO and a clean, known commit
+# ---------------------------------------------------------------------------
+log_step "Checking the build manifest"
+require_command jq
+
+MANIFEST="${OUTPUT_DIR}/$(iso_manifest_filename)"
+SHA256_FILE="${OUTPUT_DIR}/$(iso_checksum_filename sha256)"
+
+if ! jq -e . "${MANIFEST}" > /dev/null 2>&1; then
+    log_error "Manifest is not valid JSON: ${MANIFEST}"
+    exit 1
+fi
+
+M_FILENAME="$(jq -r '.output.filename // empty' "${MANIFEST}")"
+M_SHA256="$(jq -r '.output.sha256 // empty' "${MANIFEST}")"
+M_COMMIT="$(jq -r '.source.git.commit // empty' "${MANIFEST}")"
+M_BRANCH="$(jq -r '.source.git.branch // empty' "${MANIFEST}")"
+M_DIRTY="$(jq -r 'if .source.git.dirty == null then "unknown" else (.source.git.dirty | tostring) end' "${MANIFEST}")"
+SHA256_ACTUAL="$(awk 'NR == 1 {print $1}' "${SHA256_FILE}")"
+
+if [[ "${M_FILENAME}" != "${ISO_FILENAME}" ]]; then
+    log_error "Manifest is for '${M_FILENAME:-?}', not ${ISO_FILENAME}."
+    exit 1
+fi
+if [[ -z "${M_SHA256}" || "${M_SHA256}" != "${SHA256_ACTUAL}" ]]; then
+    log_error "Manifest sha256 (${M_SHA256:-none}) does not match $(basename "${SHA256_FILE}") (${SHA256_ACTUAL:-none})."
+    exit 1
+fi
+
+log_info "  Commit : ${M_COMMIT:-unknown}${M_BRANCH:+ (${M_BRANCH})}"
+log_info "  Dirty  : ${M_DIRTY}"
+
+if [[ ! "${M_COMMIT}" =~ ^[0-9a-f]{40}$ || "${M_DIRTY}" != "false" ]]; then
+    if [[ "${OPT_ALLOW_DIRTY}" -eq 1 ]]; then
+        log_warn "Publishing an ISO built from a dirty tree or unknown commit (--allow-dirty)."
+    else
+        log_error "This ISO was built from a dirty working tree or an unknown commit."
+        log_error "  Commit your changes and rebuild, or pass --allow-dirty to publish it anyway."
+        exit 1
+    fi
+else
+    log_success "Built from a clean tree at ${M_COMMIT}."
 fi
 
 # ---------------------------------------------------------------------------

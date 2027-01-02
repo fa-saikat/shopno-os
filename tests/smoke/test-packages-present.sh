@@ -28,7 +28,7 @@
 # OPTIONS:
 #   --profile NAME      Override profile detection (e.g. shopno-os-core).
 #                       Default: derived from /.shopno-os-build-info inside
-#                       the ISO, else build-manifest.json sibling, else the
+#                       the ISO, else <iso-stem>.manifest.json sibling, else the
 #                       ISO filename.
 #   --fixture PATH      Fixture file (default: tests/fixtures/expected-package-counts.json)
 #   --squashfs PATH     Skip ISO extraction; use this squashfs directly.
@@ -247,9 +247,12 @@ if [[ -z "${PROFILE}" ]]; then
             log_info "Profile from /.shopno-os-build-info: ${PROFILE}"
         fi
     fi
-    # Hint 2: build-manifest.json next to the ISO (written by stamp-iso.sh).
+    # Hint 2: <iso-stem>.manifest.json next to the ISO (written by
+    # stamp-iso.sh; #126). ISOs from before #126 had a shared
+    # build-manifest.json, which is read only as a fallback.
     if [[ -z "${PROFILE}" ]]; then
-        MANIFEST="$(dirname "${ISO_PATH}")/build-manifest.json"
+        MANIFEST="${ISO_PATH%.iso}.manifest.json"
+        [[ -f "${MANIFEST}" ]] || MANIFEST="$(dirname "${ISO_PATH}")/build-manifest.json"
         if [[ -f "${MANIFEST}" ]]; then
             ED="$(jq -r '.build.edition // empty' "${MANIFEST}" 2>/dev/null || true)"
             FL="$(jq -r '.build.flavor // empty' "${MANIFEST}" 2>/dev/null || true)"
@@ -257,7 +260,7 @@ if [[ -z "${PROFILE}" ]]; then
             if [[ -n "${ED}" && -n "${FL}" ]]; then
                 PROFILE="shopno-os-${ED}-${FL}"
                 [[ "${HW}" != "generic" ]] && PROFILE="${PROFILE}-${HW}"
-                log_info "Profile from build-manifest.json: ${PROFILE}"
+                log_info "Profile from $(basename "${MANIFEST}"): ${PROFILE}"
             fi
         fi
     fi

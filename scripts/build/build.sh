@@ -49,6 +49,8 @@ source "${LIB_DIR}/brand.sh"
 source "${LIB_DIR}/iso-name.sh"
 # shellcheck source=../lib/secrets.sh
 source "${LIB_DIR}/secrets.sh"
+# shellcheck source=../lib/source-info.sh
+source "${LIB_DIR}/source-info.sh"
 
 # ---------------------------------------------------------------------------
 # Argument parsing
@@ -138,6 +140,25 @@ log_info "Hardware     : ${DISTRO_HARDWARE}"
 log_info "Arch         : ${DISTRO_ARCH}"
 log_info "Distribution : ${LB_DISTRIBUTION}"
 log_info "ISO name     : ${ISO_FILENAME}"
+
+# Source commit, recorded now so the manifest describes the tree this build
+# started from (#126). Dirty or unknown never stops a build; publish.sh
+# refuses to release such an ISO unless given --allow-dirty.
+source_info_collect "${OS_REPO_ROOT}"
+log_info "Source       : ${SOURCE_GIT_COMMIT:-unknown}${SOURCE_GIT_BRANCH:+ (${SOURCE_GIT_BRANCH})}"
+case "${SOURCE_GIT_DIRTY}" in
+    true)
+        log_warn "Working tree is DIRTY: uncommitted or untracked files go into this ISO."
+        log_warn "The manifest records dirty=true; publish.sh will refuse to release it."
+        printf '%s\n' "${SOURCE_GIT_CHANGES}" | head -n 20 | sed 's/^/           /' >&2
+        _changes_total="$(printf '%s\n' "${SOURCE_GIT_CHANGES}" | wc -l)"
+        [[ "${_changes_total}" -gt 20 ]] && log_warn "  ... and $((_changes_total - 20)) more"
+        ;;
+    unknown)
+        log_warn "Could not read the git state: the manifest records the source as unknown,"
+        log_warn "and publish.sh will refuse to release this ISO."
+        ;;
+esac
 log_info "Build dir    : ${BUILD_DIR}"
 log_info "Output dir   : ${OPT_OUTPUT_DIR}"
 
@@ -269,10 +290,10 @@ if [[ "${OPT_DRY_RUN}" -eq 0 ]]; then
     mkdir -p "${OPT_OUTPUT_DIR}"
     for artifact in \
         "${BUILD_DIR}/${ISO_FILENAME}" \
-        "${BUILD_DIR}/$(iso_checksum_filename sha256)" \
-        "${BUILD_DIR}/$(iso_checksum_filename sha512)" \
-        "${BUILD_DIR}/$(iso_signature_filename)" \
-        "${BUILD_DIR}/build-manifest.json"
+        "${BUILD_DIR}/${ISO_STEM}.sha256" \
+        "${BUILD_DIR}/${ISO_STEM}.sha512" \
+        "${BUILD_DIR}/${ISO_FILENAME}.gpg" \
+        "${BUILD_DIR}/${ISO_STEM}.manifest.json"
     do
         if [[ -f "${artifact}" ]]; then
             mv "${artifact}" "${OPT_OUTPUT_DIR}/"

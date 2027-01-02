@@ -17,6 +17,10 @@
 - Self-hosted runner: a job-started hook removes root-owned build leftovers before each job, so a build killed before its cleanup step no longer breaks every later checkout. Leftover chroot mounts are unmounted first, and nothing is deleted while any remain (#181)
 - CI `build-iso.yml`: the end-of-job cleanup uses `rm --one-file-system`, so chroot mounts left by a failed build can't lead it into the runner's own `/dev` or `/proc` (#181)
 - Self-hosted runner: cloud-init installs the latest actions/runner release, sha256-checked, instead of a pinned v2.337.0. GitHub had stopped sending jobs to a freshly built runner on the old version (#181)
+- Each ISO gets its own manifest, `<iso-stem>.manifest.json`, instead of a shared `build-manifest.json` that the next edition built into the same directory overwrote (#126)
+- Every ISO records its source: the commit, branch and whether the working tree was dirty (untracked files included) go into its manifest and into `/.shopno-os-build-info` on the ISO. `build.sh` reads them before the build starts and warns on a dirty tree; it never stops the build (#126)
+- `publish.sh` requires the manifest and checks it names the ISO and matches its `.sha256`. It refuses to release an ISO built from a dirty tree or an unknown commit unless given `--allow-dirty` (#126)
+- `build.sh` moves checksums, signature and manifest by the ISO's own name, so a build that crosses midnight UTC no longer leaves them behind in the build directory (#126)
 
 ### 🔒 Security
 

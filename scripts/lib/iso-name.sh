@@ -75,6 +75,11 @@ iso_signature_filename() {
     echo "$(iso_name).gpg"
 }
 
+# iso_manifest_filename  - prints the per-ISO build manifest filename (#126)
+iso_manifest_filename() {
+    echo "$(iso_stem).manifest.json"
+}
+
 # =============================================================================
 # INTERNAL STEM BUILDER
 # =============================================================================

@@ -212,7 +212,7 @@ All output is logged to `build/<profile>/build.log`.
 
 **Stage 9 - Stamp ISO**
 
-Runs `scripts/build/stamp-iso.sh`, which embeds build metadata into the ISO and writes `build-manifest.json` containing the profile name, edition, flavor, hardware, arch, version, build date, and package counts.
+Runs `scripts/build/stamp-iso.sh`, which embeds build metadata into the ISO (`/.shopno-os-build-info`) and writes `<iso-stem>.manifest.json` with the distro identity, edition, flavor, hardware, arch, build date, the ISO's size and sha256, and the source commit, branch and dirty flag (#126). A dirty working tree only warns; `publish.sh` refuses to release such an ISO.
 
 **Stage 10 - Sign ISO + generate checksums**
 
@@ -236,23 +236,23 @@ After a successful build, `build/output/` contains:
 ```
 build/output/
 ├── shopno-os-1.0-desktop-xfce-amd64-20250301.iso
-├── shopno-os-1.0-desktop-xfce-amd64-20250301.iso.sha256
-├── shopno-os-1.0-desktop-xfce-amd64-20250301.iso.sha512
+├── shopno-os-1.0-desktop-xfce-amd64-20250301.sha256
+├── shopno-os-1.0-desktop-xfce-amd64-20250301.sha512
 ├── shopno-os-1.0-desktop-xfce-amd64-20250301.iso.gpg
-└── build-manifest.json
+└── shopno-os-1.0-desktop-xfce-amd64-20250301.manifest.json
 ```
 
 Verify the checksum before distributing:
 
 ```bash
 cd build/output/
-sha256sum -c shopno-os-1.0-desktop-xfce-amd64-20250301.iso.sha256
+sha256sum -c shopno-os-1.0-desktop-xfce-amd64-20250301.sha256
 ```
 
 Inspect the build manifest:
 
 ```bash
-jq . build/output/build-manifest.json
+jq . build/output/shopno-os-1.0-desktop-xfce-amd64-20250301.manifest.json
 ```
 
 The intermediate build directory `build/<profile>/` is left intact after the build. It contains the full chroot, binary tree, and `build.log`. It can be safely deleted once you have the ISO. It is excluded from git via `.gitignore`.

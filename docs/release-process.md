@@ -107,6 +107,8 @@ git log --oneline -5
 
 Do not release from a dirty working tree. Uncommitted changes will not be reproducible and will not match what is tagged.
 
+Every ISO records where it came from (#126): `build.sh` reads the commit, branch and whether the working tree was dirty (untracked files count, because the build uses the working tree) before it starts, and writes them into the ISO's manifest and into `/.shopno-os-build-info` on the ISO. A dirty tree never stops a build, only warns. `publish.sh` refuses to release an ISO whose manifest records a dirty tree or an unknown commit, unless given `--allow-dirty`.
+
 ---
 
 ## 3. Phase 1 - Preparation
@@ -251,7 +253,7 @@ do
 done
 ```
 
-Each build produces its ISO, `.sha256`, `.sha512`, `.gpg`, and `build-manifest.json` in the staging directory.
+Each build produces its ISO, `.sha256`, `.sha512`, `.gpg`, and `.manifest.json` in the staging directory, all named after the ISO, so editions built into the same directory keep their own manifest.
 
 > **Note:** Do not use `--skip-lint` or `--skip-sign` for release builds. Both are required.
 
@@ -280,10 +282,10 @@ shopno-os-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-<BUILDDATE>.iso
 shopno-os-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-<BUILDDATE>.sha256
 shopno-os-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-<BUILDDATE>.sha512
 shopno-os-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-<BUILDDATE>.iso.gpg
-build-manifest.json
+shopno-os-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-<BUILDDATE>.manifest.json
 ```
 
-Naming rule (matches `iso_checksum_filename` / `iso_signature_filename` in `scripts/lib/iso-name.sh`): checksum files follow the *stem* (no `.iso` infix), the signature follows the full ISO name. Never hand-construct these — derive them as the commands below do.
+Naming rule (matches `iso_checksum_filename` / `iso_signature_filename` / `iso_manifest_filename` in `scripts/lib/iso-name.sh`): checksum and manifest files follow the *stem* (no `.iso` infix), the signature follows the full ISO name. Never hand-construct these — derive them as the commands below do.
 
 If any artifact is missing, that profile's build did not complete successfully. Do not proceed.
 
@@ -347,13 +349,13 @@ The smoke test verifies the ISO boots to a login prompt and that a defined set o
 ### 6.6 Verify build manifests
 
 ```bash
-for manifest in /srv/release/staging/build-manifest.json; do
+for manifest in /srv/release/staging/*.manifest.json; do
     echo "=== ${manifest} ==="
-    jq '{edition: .build.edition, flavor: .build.flavor, hardware: .build.hardware, version: .distro.version, date: .build.date}' "${manifest}"
+    jq '{iso: .output.filename, edition: .build.edition, flavor: .build.flavor, hardware: .build.hardware, version: .distro.version, date: .build.date, commit: .source.git.commit, dirty: .source.git.dirty}' "${manifest}"
 done
 ```
 
-Confirm the version, edition, and flavor in each manifest match the expected values for that ISO.
+Confirm the version, edition, and flavor in each manifest match the expected values for that ISO, that every manifest names the same commit (the one you are about to tag), and that `dirty` is `false`. `publish.sh` enforces the last two in §8.2, but catching it here saves a rebuild at the end.
 
 ---
 
@@ -435,7 +437,7 @@ do
 done
 ```
 
-`publish.sh` uploads that profile's ISO, checksums, signature, and manifest to the configured mirror. The target path on the mirror is:
+`publish.sh` uploads that profile's ISO, checksums, signature, and manifest to the configured mirror. Before uploading, even with `--dry-run`, it checks that the manifest names this ISO, matches its `.sha256`, and records a clean build from a known commit; otherwise it stops. `--allow-dirty` overrides only the clean/known-commit check. The target path on the mirror is:
 
 ```
 releases/<DISTRO_VERSION>/<EDITION>/<ARCH>/
@@ -443,7 +445,7 @@ releases/<DISTRO_VERSION>/<EDITION>/<ARCH>/
 ├── shopno-os-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-<BUILDDATE>.sha256
 ├── shopno-os-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-<BUILDDATE>.sha512
 ├── shopno-os-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-<BUILDDATE>.iso.gpg
-├── build-manifest.json
+├── shopno-os-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-<BUILDDATE>.manifest.json
 ├── SHA256SUMS
 ├── SHA512SUMS
 └── <id>-<VERSION>-<EDITION>-<FLAVOR>-<ARCH>-latest.{iso,sha256,sha512,iso.gpg} (symlinks)
