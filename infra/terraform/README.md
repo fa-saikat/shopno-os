@@ -18,8 +18,8 @@ GitHub Actions runner. Proved dead-and-reborn via destroy/apply
 ## Create a runner
 
 ```bash
-./create-runner.sh             # production name and labels
-./create-runner.sh --canary    # shopno-iso-builder-canary, label iso-builder-canary
+./create-runner.sh             # iso-builder-prod, production labels
+./create-runner.sh --canary    # iso-builder-canary, label iso-builder-canary
 ./create-runner.sh --plan      # show what would happen, change nothing
 ```
 
@@ -143,7 +143,10 @@ remove it under Settings -> Actions -> Runners.
 
 The original `shopno-iso-builder` (T5) has no terraform state left,
 so neither terraform nor this script can change or destroy it. Retire
-it by hand with virsh once a replacement is proven.
+it by hand with virsh once a replacement is proven. Since the #181
+cutover the production runner is `iso-builder-prod`, the script's
+default name; its GitHub registration was removed, so the old VM can't
+take jobs even if started.
 
 ## Gotchas learned (T3)
 

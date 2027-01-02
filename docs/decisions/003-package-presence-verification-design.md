@@ -1,6 +1,6 @@
 # ADR-003: Artifact-Derived, Rootless Package-Presence Verification with Floor + Critical-List Strictness
 
-**Status:** Accepted
+**Status:** Accepted (amended 2027-01-02: forbidden packages)
 **Date:** 2026-09-19
 
 ## Context
@@ -16,6 +16,8 @@ check should be.
 - **Rootless by construction.** ISO extraction (xorriso, with a 7z fallback for >4GB squashfs images xorriso 1.5.x cannot parse) and a single-file `unsquashfs` of the dpkg status database — never a loop mount — so the test runs in unprivileged CI without a sudo dependency.
 - **All three profiles get real baselines**, not just the ones that are convenient to build. `core` is explicitly tracked as an open gap (issue filed) rather than silently left on a source-derived floor.
 - **Floor + critical-package list, not exact counts.** An exact count goes stale on every upstream Debian dependency change and trains people to bump numbers blindly without looking. A floor catches catastrophic drops; the critical list catches layer-merge regressions deterministically.
+
+- **Forbidden packages (amended 2027-01-02, #141).** A profile may list `forbidden_packages`; the test fails if any of them is installed. Presence checks alone can't catch a package that must *not* ship, such as an SSH server (ADR-012). The list is optional and empty by default, so it only applies where a decision names a package.
 
 ## Consequences
 

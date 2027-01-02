@@ -6,7 +6,7 @@
 variable "name" {
   description = "VM name; also the hostname, the volume prefix, the GitHub runner name and the terraform workspace. Each runner VM needs its own."
   type        = string
-  default     = "shopno-iso-builder"
+  default     = "iso-builder-prod"
 
   validation {
     # Short enough that the runner's systemd unit name

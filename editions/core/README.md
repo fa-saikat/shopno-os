@@ -37,7 +37,7 @@ The installer is configured in `profiles/shopno-os-core/profile.env` (`LB_DEBIAN
 
 ## Remote Access (SSH)
 
-No SSH server ships. To reach an installed core system remotely:
+No SSH server ships (ADR-012). To reach an installed core system remotely:
 
 ```
 sudo apt install openssh-server

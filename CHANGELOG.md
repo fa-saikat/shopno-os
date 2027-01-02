@@ -14,6 +14,7 @@
 - CI: Lint runs once per PR push instead of twice; push-triggered lint is limited to `dev` and `main`. The ISO workflow skips the Ubuntu-only "Free disk space" cleanup on the self-hosted runner, and its outdated hosted-runner comments are updated (#162)
 - Self-hosted runner: cloud-init installs the pinned live-build from snapshot.debian.org and holds it. CI no longer reinstalls it every build; a new "Check pinned toolchain" step fails early if the runner's live-build or keyring doesn't match `infra/terraform/toolchain.json`. ADR-011 supersedes ADR-004 (#181)
 - `infra/terraform/create-runner.sh` creates, resizes or destroys a runner VM, sized from the host: it refuses more vCPUs than the host has threads, less than 8 GiB or more RAM than the host can spare, and disks that don't fit the chosen pool. The storage pool is no longer fixed, each VM gets its own terraform workspace, and a canary runner can run next to the current one (#181)
+- `create-runner.sh`: the default runner name is `iso-builder-prod`, the production runner since the #181 cutover, and the canary is `iso-builder-canary`. It no longer warns that the production runner carries the production label
 - Self-hosted runner: a job-started hook removes root-owned build leftovers before each job, so a build killed before its cleanup step no longer breaks every later checkout. Leftover chroot mounts are unmounted first, and nothing is deleted while any remain (#181)
 - CI `build-iso.yml`: the end-of-job cleanup uses `rm --one-file-system`, so chroot mounts left by a failed build can't lead it into the runner's own `/dev` or `/proc` (#181)
 - Self-hosted runner: cloud-init installs the latest actions/runner release, sha256-checked, instead of a pinned v2.337.0. GitHub had stopped sending jobs to a freshly built runner on the old version (#181)
@@ -32,6 +33,8 @@
 ### 📖 Documentation
 
 - `CONTRIBUTING.md` written; README updated for 2.4 (#164)
+- ADR-012 records why no edition ships SSH and core firewalls by default (#141); ADR-003 is amended for the package test's forbidden packages
+- `docs/ci-cd.md`: lists all eight lint checks, names the current runner (`iso-builder-prod`), and gives the boot gate's 600s budget
 
 ## [2.3.1] - 2026-12-14
 
